@@ -1,0 +1,7 @@
+# Röst till Mönsterbanan (en mening per rad)
+Titta på mönstret. Vilken färg kommer nu?
+Vilken färg kommer nu?
+Rätt!
+Prova igen!
+Vilket mönster! Tryck för nästa.
+Alla mönster klara! Bra jobbat!

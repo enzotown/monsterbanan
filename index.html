@@ -43,6 +43,8 @@
 <canvas id="c"></canvas>
 <script src="kotten.js"></script>
 <script src="sma-ljud.js"></script>
+<script src="ljud/lines.js"></script>
+<script src="ljud/rosten.js"></script>
 <script>
 const cv = document.getElementById('c');
 const ctx = cv.getContext('2d');
@@ -72,7 +74,7 @@ const RUNDOR = [
 
 const S = {
   runda: 0, plats: 0, fyllda: [], skak: 0, klar: false, t: 0,
-  medalj: 0, fel: 0, hints: [], msg: '', msgT: 0,
+  medalj: 0, fel: 0, hints: [], msg: '', msgT: 0, sagt: false,
 };
 
 function runda() { return RUNDOR[Math.min(S.runda, RUNDOR.length - 1)]; }
@@ -89,6 +91,8 @@ function rattSvar() {
 }
 
 // --- ljud
+/* rösten är inspelade mp3-filer (Shipholm speak, röst nst) – saknas filen är appen tyst */
+function say(text, nu) { try { return !!(window.__rost && window.__rost(text, !!nu)); } catch (e) { return false; } }
 let actx = null;
 function audio() { if (!actx) { try { actx = new (AudioContext || webkitAudioContext)(); } catch (e) {} } return actx; }
 function tone(f, dur, vol, type, slide) {
@@ -276,6 +280,31 @@ function draw() {
   ctx.font = 'bold ' + fsFraga + 'px "Trebuchet MS", sans-serif';
   ctx.fillText(S.klar ? 'KLART!' : 'Vilken färg kommer nu?', W / 2, stY + (small ? 40 : 50));
 
+  // högtalaren: hör frågan igen (till höger om frågerutan, annars under den)
+  const spkR = Math.max(16, Math.min(24, stH * 0.34));
+  const platsHoger = (stX + stW + spkR * 2 + 14) < (W - 10);
+  const spk = platsHoger
+    ? { x: stX + stW + spkR + 8, y: stY + stH / 2, r: spkR }
+    : { x: stX + stW - spkR, y: stY + stH + 12 + spkR, r: spkR };
+  L.spk = spk;
+  ctx.fillStyle = 'rgba(255,250,243,.94)';
+  ctx.beginPath(); ctx.arc(spk.x, spk.y, spkR, 0, 6.3); ctx.fill();
+  ctx.strokeStyle = 'rgba(74,63,57,.16)'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.arc(spk.x, spk.y, spkR, 0, 6.3); ctx.stroke();
+  ctx.fillStyle = '#4a3f39';
+  ctx.beginPath();
+  ctx.moveTo(spk.x - spkR * 0.46, spk.y - spkR * 0.16);
+  ctx.lineTo(spk.x - spkR * 0.14, spk.y - spkR * 0.16);
+  ctx.lineTo(spk.x + spkR * 0.18, spk.y - spkR * 0.46);
+  ctx.lineTo(spk.x + spkR * 0.18, spk.y + spkR * 0.46);
+  ctx.lineTo(spk.x - spkR * 0.14, spk.y + spkR * 0.16);
+  ctx.lineTo(spk.x - spkR * 0.46, spk.y + spkR * 0.16);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#4a3f39'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+  const pul = 1 + 0.10 * Math.sin(S.t * 0.12);
+  ctx.beginPath(); ctx.arc(spk.x + spkR * 0.30, spk.y, spkR * 0.34 * pul, -0.9, 0.9); ctx.stroke();
+  ctx.beginPath(); ctx.arc(spk.x + spkR * 0.30, spk.y, spkR * 0.58 * pul, -0.9, 0.9); ctx.stroke();
+
   // prickar: under frågan, eller uppe till höger på smala skärmar
   const dotY = small ? 16 + medH / 2 : 102;
   const dotX = small ? W - pad - (RUNDOR.length - 1) * 12 : W / 2 - (RUNDOR.length - 1) * 12;
@@ -325,8 +354,15 @@ cv.addEventListener('pointerdown', function (e) {
       }
       S.plats = 0; S.fyllda = []; S.klar = false;
       layout(); sfxNext(); tone(660, 0.1, 0.05, 'triangle', 880);
+      say('Titta på mönstret. Vilken färg kommer nu?', true);
       return;
     }
+    return;
+  }
+
+  /* högtalaren: hör frågan igen */
+  if (L.spk && Math.hypot(x - L.spk.x, y - L.spk.y) < L.spk.r * 1.5) {
+    say('Vilken färg kommer nu?', true);
     return;
   }
 
@@ -337,6 +373,9 @@ cv.addEventListener('pointerdown', function (e) {
       return;
     }
   }
+
+  /* första trycket utanför pärlorna: läs instruktionen */
+  if (!S.sagt) { S.sagt = true; say('Titta på mönstret. Vilken färg kommer nu?', true); }
 });
 
 function sfxNext() { tone(880, 0.1, 0.04, 'sine', 1180); }
@@ -352,13 +391,16 @@ function tryBead(id) {
       setTimeout(function () { tone(880, 0.14, 0.05, 'triangle', 1320); }, 120);
       setTimeout(function () { tone(1180, 0.18, 0.05, 'sine'); }, 260);
       S.msgT = 0;
+      say(S.runda >= RUNDOR.length - 1 ? 'Alla mönster klara! Bra jobbat!' : 'Vilket mönster! Tryck för nästa.', true);
     } else {
       setMsg('Rätt!');
+      say('Rätt!', true);
     }
   } else {
     S.skak = 1; S.fel++;
     tone(240, 0.16, 0.05, 'sawtooth', 170);
     setMsg('Prova igen!');
+    say('Prova igen!', true);
   }
 }
 function setMsg(m) { S.msg = m; S.msgT = 1600; }
