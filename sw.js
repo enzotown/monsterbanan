@@ -1,5 +1,5 @@
 // Offline-cache: appen fungerar efter första besöket, även utan nät.
-const CACHE = 'marre-monsterbanan-v7';
+const CACHE = 'marre-monsterbanan-v8';
 const ASSETS = ["sma-ljud.js", "kotten.js", "icon-180.png", "icon-192.png", "icon-512.png", "index.html"];
 
 self.addEventListener('install', (e) => {
