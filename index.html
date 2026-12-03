@@ -27,6 +27,8 @@
   .rostkredit { position:fixed; right:calc(150px + env(safe-area-inset-right)); bottom:calc(5px + env(safe-area-inset-bottom)); margin:0;
     font:11px/1.3 "Trebuchet MS",Verdana,sans-serif; color:#6b5d54; opacity:.55; z-index:4; white-space:nowrap; }
   .rostkredit a { color:inherit; text-decoration:none; }
+  /* röstkrediten är finstilt: den tar inga tryck från spelet */
+  .rostkredit { pointer-events:none; } .rostkredit a { pointer-events:auto; }
   @media (max-width:520px) { .rostkredit { font-size:10px; } }
 </style>
 <link rel="manifest" href="manifest.webmanifest">
@@ -130,7 +132,7 @@ function layout() {
   bw = Math.min(112, (W - pad * 2) / perRow - 12);
   const br = bw * 0.46;
   const rowH = br * 2 + (small ? 26 : 34);
-  const bottomPad = Math.max(14, H * 0.035);
+  const bottomPad = Math.max(small ? 40 : 14, H * 0.035);   /* nedersta raden ska gå fri från Lgr22-märket */
   const by1 = H - bottomPad - br - (small ? 14 : 20);
   L.buttons = cols.map(function (id, i) {
     const row = Math.floor(i / perRow), col = i % perRow;
