@@ -97,7 +97,7 @@ function rattSvar() {
 }
 
 // --- ljud
-/* rösten är inspelade mp3-filer (Shipholm speak, röst nst) – saknas filen är appen tyst */
+/* rösten är inspelade mp3-filer (Shipholm speak, röst omni) – saknas filen är appen tyst */
 function say(text, nu) { try { return !!(window.__rost && window.__rost(text, !!nu)); } catch (e) { return false; } }
 let actx = null;
 function audio() { if (!actx) { try { actx = new (AudioContext || webkitAudioContext)(); } catch (e) {} } return actx; }
