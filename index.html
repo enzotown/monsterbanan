@@ -44,6 +44,7 @@
 .lgr22 svg{width:12px;height:12px;display:block}
 @media (max-width:520px){.lgr22{font-size:10px;padding:3px 8px 3px 6px}}
 </style>
+<script src="https://www.skolappar.org/kotten.js" defer></script>
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -52,6 +53,7 @@
 <script src="ljud/lines.js"></script>
 <script src="ljud/rosten.js"></script>
 <script>
+const report = (name, value) => window.skolappar?.event(name, value);
 const cv = document.getElementById('c');
 const ctx = cv.getContext('2d');
 let W = 1000, H = 700, DPR = 1;
@@ -82,6 +84,8 @@ const S = {
   runda: 0, plats: 0, fyllda: [], skak: 0, klar: false, t: 0,
   medalj: 0, fel: 0, hints: [], msg: '', msgT: 0, sagt: false,
 };
+/* slots of the pattern that had a wrong try (for the round result sent to Skolappar) */
+let missade = new Set();
 
 function runda() { return RUNDOR[Math.min(S.runda, RUNDOR.length - 1)]; }
 function sekvens() {
@@ -359,6 +363,7 @@ cv.addEventListener('pointerdown', function (e) {
         S.runda++;
       }
       S.plats = 0; S.fyllda = []; S.klar = false;
+      missade = new Set(); report('round_start');
       layout(); sfxNext(); tone(660, 0.1, 0.05, 'triangle', 880);
       say('Titta på mönstret. Vilken färg kommer nu?', true);
       return;
@@ -394,6 +399,7 @@ function tryBead(id) {
     const b = L.beads[runda().visa + S.plats - 1];
     if (S.plats >= runda().fylla) {
       S.klar = true; S.medalj++;
+      report('round_done', Math.round(100 * (runda().fylla - missade.size) / runda().fylla));
       setTimeout(function () { tone(880, 0.14, 0.05, 'triangle', 1320); }, 120);
       setTimeout(function () { tone(1180, 0.18, 0.05, 'sine'); }, 260);
       S.msgT = 0;
@@ -404,6 +410,7 @@ function tryBead(id) {
     }
   } else {
     S.skak = 1; S.fel++;
+    missade.add(S.plats); report('hint');
     tone(240, 0.16, 0.05, 'sawtooth', 170);
     setMsg('Prova igen!');
     say('Prova igen!', true);
@@ -413,6 +420,8 @@ function setMsg(m) { S.msg = m; S.msgT = 1600; }
 
 resize();
 layout();
+/* the snippet is deferred: the first pattern is reported once it has loaded */
+addEventListener('DOMContentLoaded', function () { report('round_start'); });
 requestAnimationFrame(draw);
 
 window.__mb = {
